@@ -2,7 +2,16 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { createBook } from './actions';
+import { createBook, extractBookFromUrl, type BookDraft } from './actions';
+
+type Extras = Pick<BookDraft, 'publisher' | 'pageCount' | 'language' | 'synopsis' | 'coverUrl' | 'source'>;
+
+const SOURCE_LABEL: Record<BookDraft['source'], string> = {
+  structured: "from the page's book data",
+  catalog: 'from the ISBN in the link',
+  ai: 'read by AI — check every field',
+  meta: 'partial — fill in the rest',
+};
 
 /**
  * Add a book to the shared catalog.
@@ -13,6 +22,10 @@ import { createBook } from './actions';
  * author, which is close to nothing to search against: a book with no synopsis
  * and no subjects indexes as three lines and never surfaces for anything except
  * its own title.
+ *
+ * A bookshop link fills the form instead (extractBookFromUrl): the page's own book
+ * data when it has some, the ISBN in an Amazon URL, otherwise Claude Haiku reading
+ * the page. Nothing is saved until "Add to catalog".
  */
 export function NewBookForm() {
   const router = useRouter();
@@ -21,6 +34,9 @@ export function NewBookForm() {
   const [isbn, setIsbn] = useState('');
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
+  const [link, setLink] = useState('');
+  const [extras, setExtras] = useState<Extras | null>(null);
+  const [fetching, startFetch] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -28,7 +44,16 @@ export function NewBookForm() {
     setError(null);
     setNotice(null);
     start(async () => {
-      const res = await createBook({ title: title.trim(), author: author.trim(), isbn: isbn.trim() });
+      const res = await createBook({
+        title: title.trim(),
+        author: author.trim(),
+        isbn: isbn.trim(),
+        publisher: extras?.publisher,
+        pageCount: extras?.pageCount,
+        language: extras?.language,
+        synopsis: extras?.synopsis,
+        coverFrontUrl: extras?.coverUrl,
+      });
       if (res.error) {
         setError(res.error);
         return;
@@ -39,8 +64,35 @@ export function NewBookForm() {
       setIsbn('');
       setTitle('');
       setAuthor('');
+      setLink('');
+      setExtras(null);
       if (res.bookId) router.push(`/books/${res.bookId}`);
       else router.refresh();
+    });
+  }
+
+  function fetchFromLink() {
+    setError(null);
+    setNotice(null);
+    startFetch(async () => {
+      const res = await extractBookFromUrl(link);
+      if (res.error || !res.draft) {
+        setError(res.error ?? 'Nothing came back.');
+        return;
+      }
+      const d = res.draft;
+      setTitle(d.title);
+      setAuthor(d.author ?? '');
+      setIsbn(d.isbn ?? '');
+      setExtras({
+        publisher: d.publisher,
+        pageCount: d.pageCount,
+        language: d.language,
+        synopsis: d.synopsis,
+        coverUrl: d.coverUrl,
+        source: d.source,
+      });
+      if (!d.title) setNotice('The site blocked the page, but the link carries the ISBN — add the title and save.');
     });
   }
 
@@ -66,6 +118,26 @@ export function NewBookForm() {
         </button>
       </div>
 
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        <input
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && link.trim() && !fetching) fetchFromLink();
+          }}
+          placeholder="Paste a bookshop link — Kitapyurdu, D&R, İdefix, Amazon…"
+          style={{ flex: 1 }}
+        />
+        <button
+          type="button"
+          className="btn"
+          disabled={fetching || !link.trim()}
+          onClick={fetchFromLink}
+        >
+          {fetching ? 'Reading…' : 'Fetch details'}
+        </button>
+      </div>
+
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 10 }}>
         <div>
           <label style={{ display: 'block', fontSize: 12.5, marginBottom: 4 }}>ISBN</label>
@@ -88,6 +160,53 @@ export function NewBookForm() {
           <input value={author} onChange={(e) => setAuthor(e.target.value)} style={{ width: '100%' }} />
         </div>
       </div>
+
+      {extras && (
+        <div
+          style={{
+            display: 'flex',
+            gap: 12,
+            padding: 10,
+            marginBottom: 12,
+            border: '1px solid rgba(0,0,0,0.08)',
+            borderRadius: 8,
+            fontSize: 12.5,
+          }}
+        >
+          {extras.coverUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={extras.coverUrl}
+              alt=""
+              style={{ width: 54, height: 80, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }}
+            />
+          )}
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div className="muted" style={{ fontSize: 11.5, marginBottom: 4 }}>
+              {SOURCE_LABEL[extras.source]}
+            </div>
+            <div>
+              {[extras.publisher, extras.pageCount && `${extras.pageCount} pages`, extras.language?.toUpperCase()]
+                .filter(Boolean)
+                .join(' · ') || '—'}
+            </div>
+            {extras.synopsis && (
+              <p className="muted" style={{ margin: '4px 0 0', lineHeight: 1.5 }}>
+                {extras.synopsis.length > 280 ? `${extras.synopsis.slice(0, 280)}…` : extras.synopsis}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn-ghost"
+            style={{ fontSize: 12, alignSelf: 'flex-start' }}
+            onClick={() => setExtras(null)}
+            title="Drop the cover, publisher, pages and synopsis from the link; keep the fields above"
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       <p className="muted" style={{ fontSize: 11.5, marginBottom: 12, lineHeight: 1.55 }}>
         With an ISBN the cover, synopsis, subjects, language and page count are fetched

@@ -304,7 +304,17 @@ export async function skipBookText(bookId: string, reason?: string) {
  * would create a row with a title and nothing else, which the discovery index
  * cannot do anything useful with.
  */
-export async function createBook(input: { title: string; author?: string; isbn?: string }) {
+export async function createBook(input: {
+  title: string;
+  author?: string;
+  isbn?: string;
+  /** From a bookshop page (extractBookFromUrl); each wins over catalog enrichment. */
+  publisher?: string | null;
+  pageCount?: number | null;
+  language?: string | null;
+  synopsis?: string | null;
+  coverFrontUrl?: string | null;
+}) {
   await requireAdmin();
   if (!input.title.trim()) return { error: 'Title is required' };
 
@@ -314,10 +324,54 @@ export async function createBook(input: { title: string; author?: string; isbn?:
       title: input.title.trim(),
       author: input.author?.trim() || null,
       isbn: input.isbn?.trim() || null,
+      publisher: input.publisher || null,
+      pageCount: input.pageCount ?? null,
+      language: input.language || null,
+      synopsis: input.synopsis || null,
+      coverFrontUrl: input.coverFrontUrl || null,
     },
   });
   if (!res.ok) return { error: res.error };
 
   revalidatePath('/books');
   return { bookId: res.data.book.id, existed: res.data.existed };
+}
+
+export interface BookDraft {
+  title: string;
+  author: string | null;
+  isbn: string | null;
+  publisher: string | null;
+  pageCount: number | null;
+  language: string | null;
+  synopsis: string | null;
+  coverUrl: string | null;
+  source: 'structured' | 'catalog' | 'ai' | 'meta';
+  url: string;
+}
+
+const FROM_URL_ERRORS: Record<string, string> = {
+  invalid_url: 'That does not look like a link.',
+  blocked_host: 'That address is not allowed.',
+  fetch_failed: 'The page could not be loaded.',
+  blocked_by_site: 'The site blocked the request (Amazon usually does). Enter the ISBN instead.',
+  not_html: 'That link is not a web page.',
+  not_a_book: 'That page does not look like a single book.',
+  ai_unavailable: 'This page has no book data, and AI reading is off (ANTHROPIC_API_KEY is not set on the API).',
+  ai_failed: 'The page could not be read. Enter the details by hand.',
+};
+
+/**
+ * Read a bookshop link into a draft for the New book form. Writes nothing —
+ * the admin checks the fields and then adds the book with createBook.
+ */
+export async function extractBookFromUrl(url: string): Promise<{ draft?: BookDraft; error?: string }> {
+  await requireAdmin();
+  if (!url.trim()) return { error: 'Paste a link first.' };
+  const res = await callAdminApi<{ draft: BookDraft }>('/admin/books/from-url', {
+    method: 'POST',
+    body: { url: url.trim() },
+  });
+  if (!res.ok) return { error: FROM_URL_ERRORS[res.error] ?? res.error };
+  return { draft: res.data.draft };
 }
