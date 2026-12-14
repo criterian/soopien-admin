@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { callAdminApi } from '@/lib/adminApi';
 import { requireAdmin } from '@/lib/auth';
+import { resolveEntity } from '@/lib/catalog';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 const COVERS_BUCKET = 'book-covers'; // public; matches apps/api lib/storage.ts
@@ -22,68 +23,29 @@ export type BookPatch = {
   synopsis: string | null;
 };
 
-/** Dedup key — must match apps/api lib/people.ts normalizeName. */
-const normalizeName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '');
-
-/** Find-or-create an author entity by normalized name (same rule as the API). */
-async function findOrCreateAuthor(name: string): Promise<{ id: string } | null> {
-  const norm = normalizeName(name);
-  if (!norm) return null;
-  const { data: existing } = await supabaseAdmin
-    .from('authors')
-    .select('id')
-    .eq('name_normalized', norm)
-    .maybeSingle();
-  if (existing) return existing as { id: string };
-
-  const { data, error } = await supabaseAdmin
-    .from('authors')
-    .insert({ name: name.trim(), name_normalized: norm })
-    .select('id')
-    .single();
-  if (error) return null;
-  return data as { id: string };
-}
-
 /**
  * Keep book_authors in step with the text author field. Only runs when the name
- * actually changed, so unrelated edits never touch a book's author links.
+ * actually changed, so unrelated edits never touch a book's author links. The
+ * name is resolved in the database (aliases and folded spellings included), and
+ * the text takes the matched author's canonical name.
  */
 async function syncAuthorLink(bookId: string, next: string | null, previous: string | null): Promise<void> {
   if ((next ?? '') === (previous ?? '')) return;
   await supabaseAdmin.from('book_authors').delete().eq('book_id', bookId).eq('role', 'author');
   if (!next) return;
-  const author = await findOrCreateAuthor(next);
+  const author = await resolveEntity('author', next);
   if (!author) return;
   await supabaseAdmin
     .from('book_authors')
     .upsert({ book_id: bookId, author_id: author.id, role: 'author', position: 0 }, { onConflict: 'book_id,author_id,role' });
-}
-
-/** Find-or-create a publisher entity by normalized name (same rule as the API). */
-async function findOrCreatePublisher(name: string): Promise<{ id: string } | null> {
-  const norm = normalizeName(name);
-  if (!norm) return null;
-  const { data: existing } = await supabaseAdmin
-    .from('publishers')
-    .select('id')
-    .eq('name_normalized', norm)
-    .maybeSingle();
-  if (existing) return existing as { id: string };
-
-  const { data, error } = await supabaseAdmin
-    .from('publishers')
-    .insert({ name: name.trim(), name_normalized: norm })
-    .select('id')
-    .single();
-  if (error) return null;
-  return data as { id: string };
+  if (author.name !== next) await supabaseAdmin.from('books').update({ author: author.name }).eq('id', bookId);
 }
 
 /**
  * Keep books.publisher_id in step with the text publisher field. The API resolves
  * this fill-only; here an admin's explicit edit is authoritative, so it re-points
- * (or clears) the FK — but only when the name actually changed.
+ * (or clears) the FK — but only when the name actually changed. "Yapi Kredi" or
+ * "YKY" lands on Yapı Kredi Yayınları, and the text follows.
  */
 async function syncPublisherLink(bookId: string, next: string | null, previous: string | null): Promise<void> {
   if ((next ?? '') === (previous ?? '')) return;
@@ -91,9 +53,9 @@ async function syncPublisherLink(bookId: string, next: string | null, previous: 
     await supabaseAdmin.from('books').update({ publisher_id: null }).eq('id', bookId);
     return;
   }
-  const publisher = await findOrCreatePublisher(next);
+  const publisher = await resolveEntity('publisher', next);
   if (!publisher) return;
-  await supabaseAdmin.from('books').update({ publisher_id: publisher.id }).eq('id', bookId);
+  await supabaseAdmin.from('books').update({ publisher_id: publisher.id, publisher: publisher.name }).eq('id', bookId);
 }
 
 /** Edit catalog metadata for a book. Covers are managed separately (see below). */

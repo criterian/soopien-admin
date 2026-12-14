@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { MergeCard } from '@/components/MergeCard';
+import { listAliases, listEntityOptions } from '@/lib/catalog';
 import { getAuthor } from '../data';
 import { AuthorEditForm } from './AuthorEditForm';
 
@@ -7,7 +9,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function AuthorDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const res = await getAuthor(id);
+  const [res, options, aliases] = await Promise.all([
+    getAuthor(id),
+    listEntityOptions('author'),
+    listAliases('author', id),
+  ]);
   if (!res) notFound();
   const { author, books, films } = res;
 
@@ -70,6 +76,8 @@ export default async function AuthorDetailPage({ params }: { params: Promise<{ i
               </div>
             )}
           </div>
+
+          <MergeCard kind="author" id={author.id} name={author.name} options={options} aliases={aliases} />
         </div>
       </div>
     </div>

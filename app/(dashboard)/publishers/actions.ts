@@ -21,6 +21,9 @@ export async function updatePublisher(id: string, patch: PublisherPatch) {
     .from('publishers')
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq('id', id);
+  if (error?.code === '23505') {
+    return { error: `Another publisher already has this name (or a spelling of it). Use “Merge into…” instead.` };
+  }
   if (error) return { error: error.message };
   revalidatePath(`/publishers/${id}`);
   revalidatePath('/publishers');

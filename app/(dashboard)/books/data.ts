@@ -1,4 +1,5 @@
 import 'server-only';
+import { listEntityOptions } from '@/lib/catalog';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export const PAGE_SIZE = 25;
@@ -89,23 +90,13 @@ export async function getBook(id: string): Promise<{
 }
 
 /** Every author entity, for the book editor's author picker. */
-export async function listAuthorOptions(): Promise<{ id: string; name: string }[]> {
-  const { data } = await supabaseAdmin
-    .from('authors')
-    .select('id, name')
-    .order('name', { ascending: true })
-    .limit(2000);
-  return (data ?? []) as { id: string; name: string }[];
+export function listAuthorOptions(): Promise<{ id: string; name: string }[]> {
+  return listEntityOptions('author');
 }
 
 /** Every publisher entity, for the book editor's publisher picker. */
-export async function listPublisherOptions(): Promise<{ id: string; name: string }[]> {
-  const { data } = await supabaseAdmin
-    .from('publishers')
-    .select('id, name')
-    .order('name', { ascending: true })
-    .limit(2000);
-  return (data ?? []) as { id: string; name: string }[];
+export function listPublisherOptions(): Promise<{ id: string; name: string }[]> {
+  return listEntityOptions('publisher');
 }
 
 /** Books that share an ISBN — data-quality surfacing (PRD §4.1: no two books share an ISBN). */

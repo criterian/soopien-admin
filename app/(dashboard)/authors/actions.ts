@@ -12,6 +12,9 @@ export async function updateAuthor(id: string, patch: { name: string; bio: strin
     .from('authors')
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq('id', id);
+  if (error?.code === '23505') {
+    return { error: `Another person already has this name (or a spelling of it). Use “Merge into…” instead.` };
+  }
   if (error) return { error: error.message };
   revalidatePath(`/authors/${id}`);
   revalidatePath('/authors');

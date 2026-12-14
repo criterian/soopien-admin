@@ -94,7 +94,8 @@ export function BookEditForm({
           value={f.author}
           onChange={setVal('author')}
           options={authors.map((a) => ({ value: a.name, label: a.name }))}
-          placeholder="New author name"
+          placeholder="Search or type an author"
+          searchable
         />
         <Picker
           label="Language"
@@ -109,7 +110,8 @@ export function BookEditForm({
           value={f.publisher}
           onChange={setVal('publisher')}
           options={publishers.map((p) => ({ value: p.name, label: p.name }))}
-          placeholder="New publisher name"
+          placeholder="Search or type a publisher"
+          searchable
         />
         <div className="field">
           <label>ISBN</label>
