@@ -4,13 +4,15 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBook, extractBookFromUrl, type BookDraft } from './actions';
 
-type Extras = Pick<BookDraft, 'publisher' | 'pageCount' | 'language' | 'synopsis' | 'coverUrl' | 'source'>;
+type Extras = Pick<BookDraft, 'publisher' | 'pageCount' | 'language' | 'synopsis' | 'coverUrl' | 'source' | 'note'>;
 
 const SOURCE_LABEL: Record<BookDraft['source'], string> = {
-  structured: "from the page's book data",
-  catalog: 'from the ISBN in the link',
+  page: 'from the page',
+  dr: 'from D&R, by ISBN',
+  dr_match: 'from D&R, matched by title — check the edition',
+  catalog: 'from Google Books / Open Library, by ISBN',
   ai: 'read by AI — check every field',
-  meta: 'partial — fill in the rest',
+  partial: 'partial — fill in the rest',
 };
 
 /**
@@ -74,6 +76,11 @@ export function NewBookForm() {
   function fetchFromLink() {
     setError(null);
     setNotice(null);
+    // A new link replaces the last one's draft, even if this fetch fails.
+    setIsbn('');
+    setTitle('');
+    setAuthor('');
+    setExtras(null);
     startFetch(async () => {
       const res = await extractBookFromUrl(link);
       if (res.error || !res.draft) {
@@ -91,8 +98,8 @@ export function NewBookForm() {
         synopsis: d.synopsis,
         coverUrl: d.coverUrl,
         source: d.source,
+        note: d.note,
       });
-      if (!d.title) setNotice('The site blocked the page, but the link carries the ISBN — add the title and save.');
     });
   }
 
@@ -190,6 +197,9 @@ export function NewBookForm() {
                 .filter(Boolean)
                 .join(' · ') || '—'}
             </div>
+            {extras.note && (
+              <div style={{ color: '#8a5a00', marginTop: 4 }}>{extras.note}</div>
+            )}
             {extras.synopsis && (
               <p className="muted" style={{ margin: '4px 0 0', lineHeight: 1.5 }}>
                 {extras.synopsis.length > 280 ? `${extras.synopsis.slice(0, 280)}…` : extras.synopsis}

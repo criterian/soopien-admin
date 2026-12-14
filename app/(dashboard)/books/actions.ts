@@ -346,7 +346,8 @@ export interface BookDraft {
   language: string | null;
   synopsis: string | null;
   coverUrl: string | null;
-  source: 'structured' | 'catalog' | 'ai' | 'meta';
+  source: 'page' | 'dr' | 'dr_match' | 'catalog' | 'ai' | 'partial';
+  note: string | null;
   url: string;
 }
 
@@ -354,7 +355,7 @@ const FROM_URL_ERRORS: Record<string, string> = {
   invalid_url: 'That does not look like a link.',
   blocked_host: 'That address is not allowed.',
   fetch_failed: 'The page could not be loaded.',
-  blocked_by_site: 'The site blocked the request (Amazon usually does). Enter the ISBN instead.',
+  blocked_by_site: 'The site refused the request and the book was not found on D&R either. Enter the ISBN instead.',
   not_html: 'That link is not a web page.',
   not_a_book: 'That page does not look like a single book.',
   ai_unavailable: 'This page has no book data, and AI reading is off (ANTHROPIC_API_KEY is not set on the API).',
