@@ -114,7 +114,7 @@ export default async function UsersPage({
                       <span className="chip">freemium</span>
                     )}
                   </td>
-                  <td>{ageFromDob(u.date_of_birth) ?? '—'}</td>
+                  <td>{ageFromDob(u.date_of_birth) ?? <span className="muted">not set</span>}</td>
                   <td>
                     {u.is_private ? (
                       <span className="chip private">private</span>

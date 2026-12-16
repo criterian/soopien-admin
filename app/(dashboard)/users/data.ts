@@ -13,7 +13,7 @@ export type UserRow = {
   is_admin: boolean;
   is_private: boolean;
   total_points: number;
-  date_of_birth: string;
+  date_of_birth: string | null;
   language: string | null;
   created_at: string;
 };

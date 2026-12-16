@@ -73,10 +73,20 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
               <dd style={{ margin: 0, fontFamily: 'monospace', fontSize: 12 }}>{user.id}</dd>
               <dt className="muted">Age</dt>
               <dd style={{ margin: 0 }}>
-                {age ?? '—'} {age !== null && age < 17 ? <span className="chip">under 17</span> : null}
+                {age ?? <span className="muted">not set</span>}{' '}
+                {age !== null && age < 17 ? <span className="chip">under 17</span> : null}
               </dd>
               <dt className="muted">Date of birth</dt>
-              <dd style={{ margin: 0 }}>{fmtDate(user.date_of_birth)}</dd>
+              <dd style={{ margin: 0 }}>
+                {user.date_of_birth ? (
+                  <>
+                    {fmtDate(user.date_of_birth)}{' '}
+                    <span className="muted" style={{ fontSize: 12 }}>(may be approximate — newer sign-ups give an age, not a date)</span>
+                  </>
+                ) : (
+                  <span className="muted">—</span>
+                )}
+              </dd>
               <dt className="muted">Premium until</dt>
               <dd style={{ margin: 0 }}>
                 {user.subscription_tier !== 'premium' ? (
