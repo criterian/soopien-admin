@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { listUsers, PAGE_SIZE } from './data';
+import { AGE_FILTERS, listUsers, PAGE_SIZE, parseAgeFilter } from './data';
 import { fmtDate, fmtNumber, ageFromDob, initials } from '@/lib/format';
 
 export const metadata = { title: 'Users · Soopien Admin' };
@@ -8,16 +8,17 @@ export const dynamic = 'force-dynamic';
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; age?: string }>;
 }) {
-  const { q, page: pageParam } = await searchParams;
+  const { q, page: pageParam, age: ageParam } = await searchParams;
+  const age = parseAgeFilter(ageParam);
   const page = Math.max(1, Number(pageParam) || 1);
 
   let rows: Awaited<ReturnType<typeof listUsers>>['rows'] = [];
   let total = 0;
   let error: string | null = null;
   try {
-    const res = await listUsers({ q, page });
+    const res = await listUsers({ q, page, age });
     rows = res.rows;
     total = res.total;
   } catch (e) {
@@ -28,6 +29,7 @@ export default async function UsersPage({
   const qs = (p: number) => {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
+    if (age) params.set('age', age);
     if (p > 1) params.set('page', String(p));
     const s = params.toString();
     return s ? `/users?${s}` : '/users';
@@ -38,7 +40,10 @@ export default async function UsersPage({
       <div className="page-head">
         <div>
           <h1>Users</h1>
-          <div className="sub">{fmtNumber(total)} accounts</div>
+          <div className="sub">
+            {fmtNumber(total)} accounts
+            {age ? ` · age ${AGE_FILTERS.find((f) => f.value === age)?.label}` : ''}
+          </div>
         </div>
       </div>
 
@@ -50,10 +55,18 @@ export default async function UsersPage({
           placeholder="Search by username or display name…"
           defaultValue={q ?? ''}
         />
+        <select name="age" defaultValue={age ?? ''} aria-label="Filter by age" style={{ width: 'auto' }}>
+          <option value="">All ages</option>
+          {AGE_FILTERS.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+            </option>
+          ))}
+        </select>
         <button className="btn" type="submit">
           Search
         </button>
-        {q ? (
+        {q || age ? (
           <Link className="btn sm" href="/users">
             Clear
           </Link>
