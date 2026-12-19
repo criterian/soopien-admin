@@ -364,6 +364,7 @@ export async function backfillBookSeoBatch(): Promise<{
   updated?: number;
   failed?: { id: string; title: string; reason: string }[];
   remaining?: number;
+  stopped?: string | null;
   error?: string;
 }> {
   await requireAdmin();
@@ -372,6 +373,7 @@ export async function backfillBookSeoBatch(): Promise<{
     updated: number;
     failed: { id: string; title: string; reason: string }[];
     remaining: number;
+    stopped?: string | null;
   }>('/admin/jobs/backfill-book-seo', { method: 'POST', body: { limit: 10 } });
   if (!res.ok) return { error: res.error };
   return res.data;

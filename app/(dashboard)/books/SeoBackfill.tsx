@@ -32,6 +32,10 @@ export function SeoBackfill() {
         setDone((n) => n + (r.updated ?? 0));
         setFailed((f) => [...f, ...(r.failed ?? [])]);
         setRemaining(r.remaining ?? 0);
+        if (r.stopped) {
+          setError(`Claude request failed, stopped: ${r.stopped}. Press Start to resume.`);
+          break;
+        }
         if (!r.processed || !r.remaining || stop.current) break;
       }
     } finally {
@@ -56,7 +60,7 @@ export function SeoBackfill() {
           </button>
         ) : (
           <button type="button" className="btn sm primary" style={{ marginLeft: 'auto' }} onClick={run}>
-            {remaining === 0 ? 'Done' : 'Start'}
+            {remaining === 0 && !error ? 'Done' : 'Start'}
           </button>
         )}
       </div>
