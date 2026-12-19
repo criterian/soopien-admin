@@ -93,3 +93,42 @@ export async function getFilm(id: string): Promise<{
 
   return { film, stats: { watchers, clips, reviews } };
 }
+
+export type TranslationCounts = Record<string, { written: number; empty: number }>;
+
+/** Per language: films with copy written, and films tried with nothing to write from. */
+export async function getTranslationCounts(): Promise<TranslationCounts> {
+  const out: TranslationCounts = {};
+  for (let from = 0; ; from += 1000) {
+    const { data } = await supabaseAdmin
+      .from('film_translations')
+      .select('locale, synopsis')
+      .order('film_id')
+      .range(from, from + 999);
+    for (const r of (data ?? []) as { locale: string; synopsis: string | null }[]) {
+      const c = (out[r.locale] ??= { written: 0, empty: 0 });
+      if (r.synopsis) c.written++;
+      else c.empty++;
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+export type FilmTranslation = {
+  locale: string;
+  title: string;
+  synopsis: string | null;
+  seo_description: string | null;
+  genres: string[];
+  model: string | null;
+  generated_at: string;
+};
+
+export async function getFilmTranslations(filmId: string): Promise<FilmTranslation[]> {
+  const { data } = await supabaseAdmin
+    .from('film_translations')
+    .select('locale, title, synopsis, seo_description, genres, model, generated_at')
+    .eq('film_id', filmId);
+  return (data ?? []) as FilmTranslation[];
+}

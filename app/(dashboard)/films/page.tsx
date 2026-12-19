@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { listFilms, PAGE_SIZE, type FilmRow } from './data';
+import { getTranslationCounts, listFilms, PAGE_SIZE, type FilmRow } from './data';
+import { FilmTranslationsBackfill } from './FilmTranslationsBackfill';
 import { FilmSeoBackfill } from './FilmSeoBackfill';
 import { fmtDate, fmtNumber } from '@/lib/format';
 
@@ -31,6 +32,11 @@ export default async function FilmsPage({
     error = e instanceof Error ? e.message : 'Failed to load films';
   }
 
+  // The language card counts against the whole catalog, not this search.
+  const [counts, catalogTotal] = await Promise.all([
+    getTranslationCounts().catch(() => ({})),
+    q || filter ? listFilms({ page: 1 }).then((r) => r.total).catch(() => total) : Promise.resolve(total),
+  ]);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const hrefFor = (patch: Record<string, string | number | undefined>) => {
     const params = new URLSearchParams();
@@ -55,6 +61,7 @@ export default async function FilmsPage({
       </div>
 
       <FilmSeoBackfill />
+      <FilmTranslationsBackfill total={catalogTotal} counts={counts} />
 
       <form className="toolbar" action="/films" method="get">
         {filter ? <input type="hidden" name="filter" value={filter} /> : null}

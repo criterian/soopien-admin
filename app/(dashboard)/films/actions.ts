@@ -124,3 +124,40 @@ export async function backfillFilmSeoBatch(): Promise<{
   if (!res.ok) return { error: res.error };
   return res.data;
 }
+
+/** One batch of one language's film copy (film_translations). */
+export async function backfillFilmTranslationsBatch(locale: string): Promise<{
+  processed?: number;
+  updated?: number;
+  failed?: { id: string; title: string; reason: string }[];
+  remaining?: number;
+  stopped?: string | null;
+  error?: string;
+}> {
+  await requireAdmin();
+  const res = await callAdminApi<{
+    processed: number;
+    updated: number;
+    failed: { id: string; title: string; reason: string }[];
+    remaining: number;
+    stopped?: string | null;
+  }>('/admin/jobs/backfill-film-translations', { method: 'POST', body: { locale, limit: 10 } });
+  if (!res.ok) return { error: res.error };
+  return res.data;
+}
+
+/** Write one film's copy in one language again now. */
+export async function rewriteFilmTranslation(filmId: string, locale: string): Promise<{ ok?: true; error?: string }> {
+  await requireAdmin();
+  const res = await callAdminApi(`/admin/films/${filmId}/translations/${locale}`, { method: 'POST', body: {} });
+  if (!res.ok) {
+    return {
+      error:
+        res.error === 'no_copy' || res.error === 'declined'
+          ? 'No copy came back: TMDB has no text in this language or English, and the model did not know the title.'
+          : res.error,
+    };
+  }
+  revalidatePath(`/films/${filmId}`);
+  return { ok: true };
+}

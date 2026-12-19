@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getFilm, listDirectorOptions, listGenreOptions } from '../data';
+import { getFilm, getFilmTranslations, listDirectorOptions, listGenreOptions } from '../data';
+import { FilmTranslationsPanel } from './FilmTranslationsPanel';
 import { FilmEditForm } from './FilmEditForm';
 import { FilmMediaField } from './FilmMediaField';
 import { FilmSeoPanel } from './FilmSeoPanel';
@@ -19,10 +20,11 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 export default async function FilmDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [res, directors, genreOptions] = await Promise.all([
+  const [res, directors, genreOptions, translations] = await Promise.all([
     getFilm(id),
     listDirectorOptions().catch(() => []),
     listGenreOptions().catch(() => []),
+    getFilmTranslations(id).catch(() => []),
   ]);
   if (!res) notFound();
   const { film, stats } = res;
@@ -73,6 +75,8 @@ export default async function FilmDetailPage({ params }: { params: Promise<{ id:
             generatedAt={film.seo_generated_at}
             model={film.seo_model}
           />
+
+          <FilmTranslationsPanel filmId={film.id} translations={translations} />
 
           <div className="stat-grid" style={{ marginBottom: 0 }}>
             <Metric label="On shelves" value={fmtNumber(stats.watchers)} />
