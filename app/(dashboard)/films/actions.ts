@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { callAdminApi } from '@/lib/adminApi';
 import { requireAdmin } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
@@ -85,4 +86,41 @@ export async function deleteFilm(id: string) {
   if (error) return { error: error.message };
   revalidatePath('/films');
   redirect('/films');
+}
+
+/** Write this film's search copy again now (lib/film-seo.ts on the API). */
+export async function rewriteFilmSeo(filmId: string): Promise<{ ok?: true; error?: string }> {
+  await requireAdmin();
+  const res = await callAdminApi(`/admin/films/${filmId}/seo`, { method: 'POST', body: {} });
+  if (!res.ok) {
+    return {
+      error:
+        res.error === 'no_copy' || res.error === 'declined'
+          ? 'No copy came back (ANTHROPIC_API_KEY unset on the API, or the model declined).'
+          : res.error,
+    };
+  }
+  revalidatePath(`/films/${filmId}`);
+  return { ok: true };
+}
+
+/** One batch of the films search-copy backfill. */
+export async function backfillFilmSeoBatch(): Promise<{
+  processed?: number;
+  updated?: number;
+  failed?: { id: string; title: string; reason: string }[];
+  remaining?: number;
+  stopped?: string | null;
+  error?: string;
+}> {
+  await requireAdmin();
+  const res = await callAdminApi<{
+    processed: number;
+    updated: number;
+    failed: { id: string; title: string; reason: string }[];
+    remaining: number;
+    stopped?: string | null;
+  }>('/admin/jobs/backfill-film-seo', { method: 'POST', body: { limit: 10 } });
+  if (!res.ok) return { error: res.error };
+  return res.data;
 }

@@ -67,6 +67,10 @@ export type FilmDetail = FilmRow & {
   rotten_tomatoes_score: number | null;
   metacritic_score: number | null;
   updated_at: string;
+  original_title: string | null;
+  seo_description: string | null;
+  seo_generated_at: string | null;
+  seo_model: string | null;
 };
 
 export async function getFilm(id: string): Promise<{
@@ -75,7 +79,7 @@ export async function getFilm(id: string): Promise<{
 } | null> {
   const { data } = await supabaseAdmin
     .from('films')
-    .select('id, title, release_year, director, media_type, language, poster_url, backdrop_url, trailer_url, synopsis, runtime_minutes, genres, tmdb_id, imdb_id, imdb_rating, rotten_tomatoes_score, metacritic_score, created_at, updated_at')
+    .select('id, title, release_year, director, media_type, language, poster_url, backdrop_url, trailer_url, synopsis, runtime_minutes, genres, tmdb_id, imdb_id, imdb_rating, rotten_tomatoes_score, metacritic_score, created_at, updated_at, original_title, seo_description, seo_generated_at, seo_model')
     .eq('id', id)
     .maybeSingle();
   if (!data) return null;

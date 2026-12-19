@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getFilm, listDirectorOptions, listGenreOptions } from '../data';
 import { FilmEditForm } from './FilmEditForm';
 import { FilmMediaField } from './FilmMediaField';
+import { FilmSeoPanel } from './FilmSeoPanel';
 import { fmtNumber } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -64,6 +65,14 @@ export default async function FilmDetailPage({ params }: { params: Promise<{ id:
               <FilmMediaField filmId={film.id} kind="trailer" url={film.trailer_url} title={film.title} aspect="16 / 9" />
             </div>
           </div>
+
+          <FilmSeoPanel
+            filmId={film.id}
+            seoDescription={film.seo_description}
+            originalTitle={film.original_title}
+            generatedAt={film.seo_generated_at}
+            model={film.seo_model}
+          />
 
           <div className="stat-grid" style={{ marginBottom: 0 }}>
             <Metric label="On shelves" value={fmtNumber(stats.watchers)} />

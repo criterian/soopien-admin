@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { listFilms, PAGE_SIZE, type FilmRow } from './data';
+import { FilmSeoBackfill } from './FilmSeoBackfill';
 import { fmtDate, fmtNumber } from '@/lib/format';
 
 export const metadata = { title: 'Films · Soopien Admin' };
@@ -52,6 +53,8 @@ export default async function FilmsPage({
           <div className="sub">{fmtNumber(total)} in catalog</div>
         </div>
       </div>
+
+      <FilmSeoBackfill />
 
       <form className="toolbar" action="/films" method="get">
         {filter ? <input type="hidden" name="filter" value={filter} /> : null}
