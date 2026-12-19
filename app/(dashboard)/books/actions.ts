@@ -308,7 +308,7 @@ export interface BookDraft {
   language: string | null;
   synopsis: string | null;
   coverUrl: string | null;
-  source: 'page' | 'dr' | 'dr_match' | 'catalog' | 'ai' | 'partial';
+  source: 'page' | 'dr' | 'dr_match' | 'bn' | 'catalog' | 'ai' | 'partial';
   note: string | null;
   url: string;
 }

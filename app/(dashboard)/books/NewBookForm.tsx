@@ -18,6 +18,7 @@ const SOURCE_LABEL: Record<BookDraft['source'], string> = {
   page: 'from the page',
   dr: 'from D&R, by ISBN',
   dr_match: 'from D&R, matched by title — check the edition',
+  bn: 'from Barnes & Noble, by ISBN',
   catalog: 'from Google Books / Open Library, by ISBN',
   ai: 'read by AI — check every field',
   partial: 'partial — fill in the rest',
