@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { NewBookForm } from './NewBookForm';
 import { SeoBackfill } from './SeoBackfill';
+import { BlurbBackfill } from './BlurbBackfill';
 import { listBooks, findDuplicateIsbns, PAGE_SIZE, type BookRow } from './data';
 import { languageLabel } from '@/lib/languages';
 import { fmtDate, fmtNumber } from '@/lib/format';
@@ -49,6 +50,7 @@ export default async function BooksPage({
 
       <NewBookForm />
       <SeoBackfill />
+      <BlurbBackfill />
 
       {dupes.length > 0 ? (
         <div className="error-banner" style={{ background: 'rgba(232,184,75,0.14)', borderColor: 'rgba(194,138,44,0.4)', color: '#8a6316' }}>

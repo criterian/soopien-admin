@@ -378,3 +378,26 @@ export async function backfillBookSeoBatch(): Promise<{
   if (!res.ok) return { error: res.error };
   return res.data;
 }
+
+export type BlurbResult = {
+  id: string;
+  title: string;
+  status: 'written' | 'not_found' | 'rejected' | 'error';
+  reason?: string;
+};
+
+/** One batch of "fill missing synopses from D&R by ISBN"; pass the last `next` back. */
+export async function backfillBookBlurbsBatch(after: string | null): Promise<{
+  results?: BlurbResult[];
+  next?: string | null;
+  stopped?: string | null;
+  error?: string;
+}> {
+  await requireAdmin();
+  const res = await callAdminApi<{ results: BlurbResult[]; next: string | null; stopped: string | null }>(
+    '/admin/jobs/backfill-book-blurbs',
+    { method: 'POST', body: { after, limit: 5 } },
+  );
+  if (!res.ok) return { error: res.error };
+  return res.data;
+}
