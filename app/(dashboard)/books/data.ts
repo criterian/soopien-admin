@@ -42,6 +42,10 @@ export type BookDetail = BookRow & {
   cover_back_url: string | null;
   publisher_id: string | null;
   updated_at: string;
+  subjects: string[] | null;
+  /** Meta description written by the API (lib/book-seo.ts). */
+  seo_description: string | null;
+  seo_generated_at: string | null;
 };
 
 export type LinkedAuthor = { id: string; name: string; role: string; verified: boolean };
@@ -54,7 +58,7 @@ export async function getBook(id: string): Promise<{
 } | null> {
   const { data } = await supabaseAdmin
     .from('books')
-    .select('id, title, author, publisher, isbn, edition, language, page_count, synopsis, cover_front_url, cover_back_url, publisher_id, created_at, updated_at')
+    .select('id, title, author, publisher, isbn, edition, language, page_count, synopsis, subjects, seo_description, seo_generated_at, cover_front_url, cover_back_url, publisher_id, created_at, updated_at')
     .eq('id', id)
     .maybeSingle();
   if (!data) return null;

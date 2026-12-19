@@ -338,3 +338,22 @@ export async function extractBookFromUrl(url: string): Promise<{ draft?: BookDra
   if (!res.ok) return { error: FROM_URL_ERRORS[res.error] ?? res.error };
   return { draft: res.data.draft };
 }
+
+/**
+ * Have the API (re)write a book's search copy now — synopsis, meta description,
+ * genres, language — and wait for it. New books get this automatically when added.
+ */
+export async function rewriteBookSeo(bookId: string): Promise<{ ok?: true; error?: string }> {
+  await requireAdmin();
+  const res = await callAdminApi(`/admin/books/${bookId}/seo`, { method: 'POST', body: {} });
+  if (!res.ok) {
+    return {
+      error:
+        res.error === 'no_copy'
+          ? 'No copy came back (ANTHROPIC_API_KEY unset on the API, or the model declined).'
+          : res.error,
+    };
+  }
+  revalidatePath(`/books/${bookId}`);
+  return { ok: true };
+}

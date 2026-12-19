@@ -299,7 +299,9 @@ export function NewBookForm() {
       <p className="muted" style={{ fontSize: 11.5, marginBottom: 12, lineHeight: 1.55 }}>
         With an ISBN the cover, synopsis, subjects, language and page count are fetched
         automatically — and those are what discovery searches. Without one, only what you type is
-        stored, so add the ISBN whenever you have it.
+        stored, so add the ISBN whenever you have it. After saving, Claude rewrites the synopsis
+        in its own words (shop blurbs are duplicate content), adds a meta description and genres,
+        and checks the language — it takes a few seconds and shows on the book's page.
       </p>
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

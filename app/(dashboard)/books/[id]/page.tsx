@@ -5,6 +5,7 @@ import { languageLabel } from '@/lib/languages';
 import { BookEditForm } from './BookEditForm';
 import { CoverField } from './CoverField';
 import { BookTextsPanel } from './BookTextsPanel';
+import { SeoPanel } from './SeoPanel';
 import { fmtNumber } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,13 @@ export default async function BookDetailPage({ params }: { params: Promise<{ id:
               <CoverField bookId={book.id} side="back" url={book.cover_back_url} title={book.title} />
             </div>
           </div>
+
+          <SeoPanel
+            bookId={book.id}
+            seoDescription={book.seo_description}
+            subjects={book.subjects}
+            generatedAt={book.seo_generated_at}
+          />
 
           <BookTextsPanel bookId={book.id} texts={texts} />
 
