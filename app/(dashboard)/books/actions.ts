@@ -357,3 +357,22 @@ export async function rewriteBookSeo(bookId: string): Promise<{ ok?: true; error
   revalidatePath(`/books/${bookId}`);
   return { ok: true };
 }
+
+/** One batch of the search-copy backfill (older books). Call until `remaining` is 0. */
+export async function backfillBookSeoBatch(): Promise<{
+  processed?: number;
+  updated?: number;
+  failed?: { id: string; title: string; reason: string }[];
+  remaining?: number;
+  error?: string;
+}> {
+  await requireAdmin();
+  const res = await callAdminApi<{
+    processed: number;
+    updated: number;
+    failed: { id: string; title: string; reason: string }[];
+    remaining: number;
+  }>('/admin/jobs/backfill-book-seo', { method: 'POST', body: { limit: 10 } });
+  if (!res.ok) return { error: res.error };
+  return res.data;
+}
