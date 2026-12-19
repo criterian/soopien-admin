@@ -64,6 +64,7 @@ export default async function BookDetailPage({ params }: { params: Promise<{ id:
             seoDescription={book.seo_description}
             subjects={book.subjects}
             generatedAt={book.seo_generated_at}
+            model={book.seo_model}
           />
 
           <BookTextsPanel bookId={book.id} texts={texts} />

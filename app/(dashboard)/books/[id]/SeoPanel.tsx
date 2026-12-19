@@ -14,6 +14,7 @@ export function SeoPanel(props: {
   seoDescription: string | null;
   subjects: string[] | null;
   generatedAt: string | null;
+  model: string | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -61,10 +62,25 @@ export function SeoPanel(props: {
       </div>
       <div className="muted" style={{ fontSize: 11.5 }}>
         {props.generatedAt
-          ? `Written ${new Date(props.generatedAt).toLocaleString('en-GB')}`
+          ? `Written ${new Date(props.generatedAt).toLocaleString('en-GB')}${props.model ? ` by ${modelName(props.model)}` : ''}`
           : 'Not written yet — this book keeps the shop or catalog text.'}
       </div>
       {error && <p style={{ fontSize: 12.5, color: '#a33', marginTop: 8 }}>{error}</p>}
     </div>
   );
+}
+
+/** "claude-haiku-5-5 → claude-sonnet-5-5" → "Haiku 5.5 → Sonnet 5.5" */
+function modelName(model: string): string {
+  return model
+    .split('→')
+    .map((m) =>
+      m
+        .trim()
+        .replace(/^claude-/, '')
+        .replace(/^([a-z]+)-(\d+)(?:-(\d+))?$/, (_, name: string, major: string, minor?: string) =>
+          `${name[0]!.toUpperCase()}${name.slice(1)} ${major}${minor ? `.${minor}` : ''}`,
+        ),
+    )
+    .join(' → ');
 }
