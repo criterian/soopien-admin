@@ -4,6 +4,7 @@ import { MergeCard } from '@/components/MergeCard';
 import { listAliases, listEntityOptions } from '@/lib/catalog';
 import { getAuthor } from '../data';
 import { AuthorEditForm } from './AuthorEditForm';
+import { PersonBioPanel } from './PersonBioPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +43,15 @@ export default async function AuthorDetailPage({ params }: { params: Promise<{ i
         <AuthorEditForm author={author} />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <PersonBioPanel
+            id={author.id}
+            status={author.bio_status}
+            seoDescription={author.seo_description}
+            generatedAt={author.bio_generated_at}
+            model={author.bio_model}
+            wikidataId={author.wikidata_id}
+            tmdbPersonId={author.tmdb_person_id}
+          />
           <div className="card" style={{ padding: 18 }}>
             <h2 style={{ fontSize: 15, marginBottom: 12 }}>Books</h2>
             {books.length === 0 ? (

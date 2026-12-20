@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { listAuthors, PAGE_SIZE, type AuthorRow, type PeopleFilter } from './data';
+import { getPersonBioTotals, listAuthors, PAGE_SIZE, type AuthorRow, type PeopleFilter } from './data';
+import { PersonBioBackfill } from './PersonBioBackfill';
 import { fmtNumber, initials } from '@/lib/format';
 
 export const metadata = { title: 'People · Soopien Admin' };
@@ -31,6 +32,7 @@ export default async function PeoplePage({
     error = e instanceof Error ? e.message : 'Failed to load people';
   }
 
+  const bioTotals = await getPersonBioTotals().catch(() => null);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const hrefFor = (patch: Record<string, string | number | undefined>) => {
     const params = new URLSearchParams();
@@ -53,6 +55,8 @@ export default async function PeoplePage({
           <div className="sub">{fmtNumber(total)} people — book authors + film directors/cast (one shared registry)</div>
         </div>
       </div>
+
+      {bioTotals ? <PersonBioBackfill initial={bioTotals} /> : null}
 
       <form className="toolbar" action="/authors" method="get">
         {filter !== 'all' ? <input type="hidden" name="filter" value={filter} /> : null}

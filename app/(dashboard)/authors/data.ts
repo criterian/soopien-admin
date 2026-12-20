@@ -69,6 +69,12 @@ export type AuthorDetail = {
   claimed_by: string | null;
   links: Record<string, unknown>;
   created_at: string;
+  seo_description: string | null;
+  bio_status: string | null;
+  bio_generated_at: string | null;
+  bio_model: string | null;
+  wikidata_id: string | null;
+  tmdb_person_id: number | null;
 };
 
 export async function getAuthor(id: string): Promise<{
@@ -78,7 +84,7 @@ export async function getAuthor(id: string): Promise<{
 } | null> {
   const { data } = await supabaseAdmin
     .from('authors')
-    .select('id, name, bio, photo_url, verified, claimed_by, links, created_at')
+    .select('id, name, bio, photo_url, verified, claimed_by, links, created_at, seo_description, bio_status, bio_generated_at, bio_model, wikidata_id, tmdb_person_id')
     .eq('id', id)
     .maybeSingle();
   if (!data) return null;
@@ -94,4 +100,36 @@ export async function getAuthor(id: string): Promise<{
     .map((l) => ({ id: l.film.id, title: l.film.title, role: l.role, character: l.character ?? null }));
 
   return { author: data as AuthorDetail, books, films };
+}
+
+/** Bio backfill progress for the People page: indexed people (writers, directors) by bio_status. */
+export async function getPersonBioTotals(): Promise<{
+  total: number;
+  written: number;
+  no_source: number;
+  declined: number;
+  other_person: number;
+  remaining: number;
+}> {
+  const ids = new Set<string>();
+  for (const [table, role] of [
+    ['book_authors', null],
+    ['film_people', 'director'],
+  ] as const) {
+    for (let from = 0; ; from += 1000) {
+      let q = supabaseAdmin.from(table).select('author_id').order('author_id').range(from, from + 999);
+      if (role) q = q.eq('role', role);
+      const { data } = await q;
+      for (const r of (data ?? []) as { author_id: string }[]) ids.add(r.author_id);
+      if (!data || data.length < 1000) break;
+    }
+  }
+  const list = [...ids];
+  const statuses: (string | null)[] = [];
+  for (let i = 0; i < list.length; i += 150) {
+    const { data } = await supabaseAdmin.from('authors').select('bio_status').in('id', list.slice(i, i + 150));
+    statuses.push(...((data ?? []) as { bio_status: string | null }[]).map((r) => r.bio_status));
+  }
+  const n = (s: string | null) => statuses.filter((x) => x === s).length;
+  return { total: statuses.length, written: n('written'), no_source: n('no_source'), declined: n('declined'), other_person: n('other_person'), remaining: n(null) };
 }
