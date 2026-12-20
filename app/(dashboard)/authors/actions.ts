@@ -74,3 +74,24 @@ export async function rewritePersonBio(id: string): Promise<{ ok?: true; reason?
   revalidatePath(`/authors/${id}`);
   return res.data.updated ? { ok: true } : { ok: true, reason: res.data.reason };
 }
+
+/** One batch of one language's person pages (api lib/person-translate.ts). */
+export async function backfillPersonTranslationsBatch(locale: string): Promise<{
+  processed?: number;
+  updated?: number;
+  failed?: { id: string; name: string; reason: string }[];
+  remaining?: number;
+  stopped?: string | null;
+  error?: string;
+}> {
+  await requireAdmin();
+  const res = await callAdminApi<{
+    processed: number;
+    updated: number;
+    failed: { id: string; name: string; reason: string }[];
+    remaining: number;
+    stopped?: string | null;
+  }>('/admin/jobs/backfill-person-translations', { method: 'POST', body: { locale, limit: 10 } });
+  if (!res.ok) return { error: res.error };
+  return res.data;
+}

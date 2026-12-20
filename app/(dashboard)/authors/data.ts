@@ -1,4 +1,5 @@
 import 'server-only';
+import { callAdminApi } from '@/lib/adminApi';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export const PAGE_SIZE = 30;
@@ -132,4 +133,12 @@ export async function getPersonBioTotals(): Promise<{
   }
   const n = (s: string | null) => statuses.filter((x) => x === s).length;
   return { total: statuses.length, written: n('written'), no_source: n('no_source'), declined: n('declined'), other_person: n('other_person'), remaining: n(null) };
+}
+
+export type PersonTranslationTotals = { total: number; locales: Record<string, { done: number; remaining: number }> };
+
+/** Per-language progress of the person page translations, from the API. Null when it can't be reached. */
+export async function getPersonTranslationTotals(): Promise<PersonTranslationTotals | null> {
+  const res = await callAdminApi<PersonTranslationTotals>('/admin/person-translations', { method: 'GET' });
+  return res.ok ? res.data : null;
 }
