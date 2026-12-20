@@ -113,17 +113,17 @@ export async function getPersonBioTotals(): Promise<{
 }> {
   const ids = new Set<string>();
   for (const [table, role] of [
-    ['book_authors', null],
+    ['book_authors', 'author'],
     ['film_people', 'director'],
   ] as const) {
     for (let from = 0; ; from += 1000) {
-      let q = supabaseAdmin.from(table).select('author_id').order('author_id').range(from, from + 999);
-      if (role) q = q.eq('role', role);
-      const { data } = await q;
+      const { data } = await supabaseAdmin.from(table).select('author_id').eq('role', role).order('author_id').range(from, from + 999);
       for (const r of (data ?? []) as { author_id: string }[]) ids.add(r.author_id);
       if (!data || data.length < 1000) break;
     }
   }
+  const { data: g } = await supabaseAdmin.from('authors').select('id').eq('metadata->>kind', 'group');
+  for (const r of (g ?? []) as { id: string }[]) ids.delete(r.id);
   const list = [...ids];
   const statuses: (string | null)[] = [];
   for (let i = 0; i < list.length; i += 150) {
