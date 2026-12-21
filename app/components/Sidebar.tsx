@@ -37,6 +37,7 @@ const GROUPS: Group[] = [
       { href: '/books', label: 'Books', icon: '▤' },
       { href: '/books/texts', label: 'Full texts', icon: '❞' },
       { href: '/films', label: 'Films', icon: '▦' },
+      { href: '/suggestions', label: 'Suggestions', icon: '✚' },
       { href: '/authors', label: 'People', icon: '✎' },
       { href: '/publishers', label: 'Publishers', icon: '⌂' },
       { href: '/duplicates', label: 'Duplicates', icon: '⧉' },
