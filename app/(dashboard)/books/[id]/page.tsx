@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBook, getBookTexts, listAuthorOptions, listPublisherOptions } from '../data';
+import { MergeCard } from '@/components/MergeCard';
+import { listBookIsbns, listBookOptions } from '@/lib/catalog';
 import { languageLabel } from '@/lib/languages';
 import { BookEditForm } from './BookEditForm';
 import { CoverField } from './CoverField';
@@ -21,11 +23,13 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 export default async function BookDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [res, authors, publishers, texts] = await Promise.all([
+  const [res, authors, publishers, texts, options, isbns] = await Promise.all([
     getBook(id),
     listAuthorOptions().catch(() => []),
     listPublisherOptions().catch(() => []),
     getBookTexts(id).catch(() => []),
+    listBookOptions().catch(() => []),
+    listBookIsbns(id).catch(() => []),
   ]);
   if (!res) notFound();
   const { book, authors: linked, publisher, stats } = res;
@@ -68,6 +72,8 @@ export default async function BookDetailPage({ params }: { params: Promise<{ id:
           />
 
           <BookTextsPanel bookId={book.id} texts={texts} />
+
+          <MergeCard kind="book" id={book.id} name={book.title} options={options} aliases={isbns} />
 
           <div className="stat-grid" style={{ marginBottom: 0 }}>
             <Metric label="Readers" value={fmtNumber(stats.readers)} />

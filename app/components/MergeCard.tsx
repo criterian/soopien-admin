@@ -3,10 +3,10 @@
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { mergeEntities } from '../(dashboard)/duplicates/actions';
-import type { Alias, CatalogKind } from '@/lib/catalog';
+import type { Alias, MergeKind } from '@/lib/catalog';
 
 /**
- * "Merge into…" for an author or publisher page: covers the matches no rule can
+ * "Merge into…" for an author, publisher or book page: covers the matches no rule can
  * see (YKY ↔ Yapı Kredi). This record is removed; its books/films, its empty
  * fields and its name (as an alias) go to the one picked.
  */
@@ -17,7 +17,7 @@ export function MergeCard({
   options,
   aliases,
 }: {
-  kind: CatalogKind;
+  kind: MergeKind;
   id: string;
   name: string;
   options: { id: string; name: string }[];
@@ -31,7 +31,7 @@ export function MergeCard({
 
   const others = useMemo(() => options.filter((o) => o.id !== id), [options, id]);
   const match = others.find((o) => o.name === target.trim()) ?? null;
-  const base = kind === 'author' ? '/authors' : '/publishers';
+  const base = kind === 'author' ? '/authors' : kind === 'publisher' ? '/publishers' : '/books';
 
   function merge() {
     if (!match) return;
@@ -56,7 +56,7 @@ export function MergeCard({
           list={listId}
           value={target}
           onChange={(e) => setTarget(e.target.value)}
-          placeholder={kind === 'author' ? 'Search people…' : 'Search publishers…'}
+          placeholder={kind === 'author' ? 'Search people…' : kind === 'publisher' ? 'Search publishers…' : 'Search title, author or ISBN…'}
           style={{ flex: 1, minWidth: 0 }}
         />
         <datalist id={listId}>
@@ -69,9 +69,9 @@ export function MergeCard({
         </button>
       </div>
 
-      <h2 style={{ fontSize: 15, margin: '16px 0 6px' }}>Other spellings</h2>
+      <h2 style={{ fontSize: 15, margin: '16px 0 6px' }}>{kind === 'book' ? 'Other ISBNs' : 'Other spellings'}</h2>
       {aliases.length === 0 ? (
-        <div className="muted" style={{ fontSize: 12 }}>None yet. Merged names show up here and match on import.</div>
+        <div className="muted" style={{ fontSize: 12 }}>{kind === 'book' ? 'None yet. ISBNs of merged books show up here and still match when scanned.' : 'None yet. Merged names show up here and match on import.'}</div>
       ) : (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {aliases.map((a) => (

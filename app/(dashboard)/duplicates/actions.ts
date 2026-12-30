@@ -2,27 +2,29 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
-import { kindTable, type CatalogKind } from '@/lib/catalog';
+import { mergeTable, type MergeKind } from '@/lib/catalog';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
-const KINDS: readonly CatalogKind[] = ['author', 'publisher'];
+const KINDS: readonly MergeKind[] = ['author', 'publisher', 'book'];
+const MERGE_FN: Record<MergeKind, string> = { author: 'merge_authors', publisher: 'merge_publishers', book: 'merge_books' };
 
 /**
- * Merge `drop` into `keep` (merge_authors / merge_publishers, one transaction):
- * books and films move over, empty fields are filled from the duplicate, its
- * name stays behind as an alias, and its old URL redirects.
+ * Merge `drop` into `keep` (merge_authors / merge_publishers / merge_books, one
+ * transaction): everything linked moves over, empty fields are filled from the
+ * duplicate, its name (a book's ISBN) stays behind as an alias, and its old URL
+ * redirects.
  */
-export async function mergeEntities(kind: CatalogKind, keep: string, drop: string) {
+export async function mergeEntities(kind: MergeKind, keep: string, drop: string) {
   const admin = await requireAdmin();
   if (!KINDS.includes(kind)) return { error: 'Unknown kind.' };
   if (!keep || !drop || keep === drop) return { error: 'Pick two different records.' };
-  const { error } = await supabaseAdmin.rpc(kind === 'author' ? 'merge_authors' : 'merge_publishers', {
+  const { error } = await supabaseAdmin.rpc(MERGE_FN[kind], {
     p_keep: keep,
     p_drop: drop,
     p_by: admin.id,
   });
   if (error) return { error: error.message };
-  const base = `/${kindTable(kind)}`;
+  const base = `/${mergeTable(kind)}`;
   revalidatePath('/duplicates');
   revalidatePath(base);
   revalidatePath(`${base}/${keep}`);
@@ -31,7 +33,7 @@ export async function mergeEntities(kind: CatalogKind, keep: string, drop: strin
 }
 
 /** Remember that two records are different, so the candidate list stops offering them. */
-export async function markNotDuplicates(kind: CatalogKind, a: string, b: string) {
+export async function markNotDuplicates(kind: MergeKind, a: string, b: string) {
   await requireAdmin();
   if (!KINDS.includes(kind)) return { error: 'Unknown kind.' };
   const [lo, hi] = a < b ? [a, b] : [b, a];
